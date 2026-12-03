@@ -17,6 +17,7 @@
 | `announcements.json` | 回宮工作公告排程 |
 | `github.json` | GitHub 規劃區塊資料 |
 | `templates.json` | 小編發文中心的範本（含「小編口吻」8 種骨架） |
+| `diandeng/` | 線上點燈報名頁（`lamps.json` 改燈別、價格、截止日、後端網址）。報名資料不進本倉庫，存在私人試算表 |
 | `voice.json` | 小編口吻規則；「複製給 ChatGPT 的修改指令」會帶入 |
 | `小編口吻指南.md` | 口吻指南全文（整理自祭祀組群組公告，不含人名） |
 
