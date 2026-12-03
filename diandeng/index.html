@@ -30,6 +30,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 .person{position:relative}
 .person h3{margin:0 0 4px;font-size:18px;color:var(--red)}
 .person .rm{position:absolute;right:12px;top:10px;background:none;border:0;color:var(--muted);font:inherit;font-size:15px;cursor:pointer;padding:6px}
+.solar{margin:2px 0 8px;font-size:15px}.solar summary{cursor:pointer;color:var(--red);padding:4px 0}
+.solarmsg{font-size:15px;margin-top:6px;min-height:1.4em}.solarmsg b{color:var(--red)}
 .zodiac{font-size:14px;color:var(--muted);margin-top:4px;min-height:1.4em}
 .lamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:6px}
 .lamp{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;margin:0;color:var(--ink);font-size:16px;cursor:pointer;min-height:48px}
@@ -174,13 +176,18 @@ footer a{color:inherit}
     for (var y = thisRoc; y >= 1; y--) yearOpts += '<option value="' + y + '">民國 ' + y + ' 年</option>';
     yearOpts += '<option value="-1">民國前出生</option>';
     var mOpts = '<option value="">月</option>'; for (var m = 1; m <= 12; m++) mOpts += '<option>' + m + '</option>';
-    mOpts += '<option value="閏">閏月請寫備註</option>';
+    for (var lm = 1; lm <= 12; lm++) mOpts += '<option value="閏' + lm + '">閏' + lm + '月</option>';
     var dOpts = '<option value="">日</option>'; for (var d = 1; d <= 30; d++) dOpts += '<option>' + d + '</option>';
     el.innerHTML =
       '<h3>點燈人</h3>' + (first ? '' : '<button type="button" class="rm noprint">✕ 移除</button>') +
       '<div class="row"><div><label class="req">姓名</label><input data-k="name" maxlength="20"></div>' +
       '<div><label class="req">性別</label><select data-k="gender"><option value="">請選擇</option><option>男</option><option>女</option></select></div></div>' +
-      '<label class="req">農曆生辰</label><div class="row">' +
+      '<label class="req">農曆生辰</label>' +
+      '<details class="solar noprint"><summary>只知道國曆生日？點這裡自動換算成農曆</summary>' +
+      '<div class="row"><div><label>國曆生日</label><input type="date" data-sd min="1900-01-01"></div>' +
+      '<div><label>出生時間（選填）</label><input type="time" data-st></div></div>' +
+      '<div class="solarmsg" data-sm></div></details>' +
+      '<div class="row">' +
       '<select data-k="by" aria-label="出生年（民國）">' + yearOpts + '</select>' +
       '<select data-k="bm" aria-label="農曆月">' + mOpts + '</select>' +
       '<select data-k="bd" aria-label="農曆日">' + dOpts + '</select>' +
@@ -195,7 +202,53 @@ footer a{color:inherit}
     $('people').appendChild(el);
     var rm = el.querySelector('.rm'); if (rm) rm.onclick = function () { el.remove(); renumber(); recalc(); };
     var same = el.querySelector('[data-same]'); if (same) same.onchange = function () { el.querySelector('[data-k=addr]').hidden = same.checked; };
+    var sd = el.querySelector('[data-sd]'), stt = el.querySelector('[data-st]');
+    sd.max = new Date().toISOString().slice(0, 10);
+    var conv = function () { solarToLunar(el, sd.value, stt.value); };
+    sd.addEventListener('change', conv); stt.addEventListener('change', conv);
+    // 手動改農曆欄位時，就不再記國曆換算來源
+    ['by', 'bm', 'bd'].forEach(function (k) { el.querySelector('[data-k=' + k + ']').addEventListener('change', function () { delete el.dataset.solar; el.querySelector('[data-sm]').textContent = ''; }); });
     renumber();
+  }
+
+  // 國曆 → 農曆（lunar-javascript，第一次用到才下載，平常不影響開頁速度）
+  var lunarLib = null;
+  function loadLunar() {
+    if (lunarLib) return lunarLib;
+    lunarLib = new Promise(function (ok, fail) {
+      var sc = document.createElement('script'); sc.src = 'lunar.min.js';
+      sc.onload = function () { window.Solar ? ok(window.Solar) : fail(new Error('換算工具載入失敗')); };
+      sc.onerror = function () { lunarLib = null; fail(new Error('換算工具載入失敗，請檢查網路或直接填農曆')); };
+      document.head.appendChild(sc);
+    });
+    return lunarLib;
+  }
+  var LMONTH = ['', '正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '臘'];
+  function solarToLunar(el, date, time) {
+    var msg = el.querySelector('[data-sm]');
+    if (!date) { msg.textContent = ''; return; }
+    var m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return;
+    var hh = time ? parseInt(time.slice(0, 2), 10) : 12, mm = time ? parseInt(time.slice(3, 5), 10) : 0;
+    msg.textContent = '換算中…';
+    loadLunar().then(function (Solar) {
+      var l = Solar.fromYmdHms(+m[1], +m[2], +m[3], hh, mm, 0).getLunar();
+      var roc = l.getYear() - 1911, mon = l.getMonth(), leap = mon < 0, am = Math.abs(mon), day = l.getDay();
+      var by = el.querySelector('[data-k=by]'), bm = el.querySelector('[data-k=bm]'), bd = el.querySelector('[data-k=bd]'), bt = el.querySelector('[data-k=bt]');
+      by.value = roc > 0 ? String(roc) : '-1';
+      if (leap) {
+        var v = '閏' + am;
+        bm.value = v;
+      } else bm.value = String(am);
+      bd.value = String(day);
+      if (time) {
+        var zhi = '子丑寅卯辰巳午未申酉戌亥', idx = zhi.indexOf(l.getTimeZhi());
+        bt.value = SHICHEN[idx + 1];
+      }
+      el.dataset.solar = date + (time ? ' ' + time : '');
+      msg.innerHTML = '國曆 ' + esc(date.replace(/-/g, '/')) + ' ＝ <b>農曆 ' + (roc > 0 ? '民國' + roc + '年' : '民國前') + (leap ? '閏' : '') + LMONTH[am] + '月' + day + '日' +
+        (time ? '・' + esc(bt.value.slice(0, 2)) : '') + '</b>，已幫您填好下面的農曆欄位。';
+      recalc();
+    }).catch(function (e) { msg.textContent = e.message; });
   }
 
   function renumber() {
@@ -212,7 +265,7 @@ footer a{color:inherit}
       var g = function (k) { return p.querySelector('[data-k=' + k + ']').value.trim(); };
       var same = p.querySelector('[data-same]');
       return {
-        name: g('name'), gender: g('gender'), birthYear: g('by'), birthMonth: g('bm'), birthDay: g('bd'), birthTime: g('bt'),
+        name: g('name'), gender: g('gender'), birthYear: g('by'), birthMonth: g('bm'), birthDay: g('bd'), birthTime: g('bt'), solarBirth: p.dataset.solar || '',
         address: same && same.checked ? firstAddr : g('addr'),
         lamps: Array.prototype.slice.call(p.querySelectorAll('.lamps input:checked')).map(function (c) { return c.value; })
       };
