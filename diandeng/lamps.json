@@ -1,20 +1,63 @@
 {
-  "_說明": "線上點燈報名頁（/diandeng/）的設定。改這個檔就能改燈別、價格、截止日；報名後端（Apps Script）也讀這個檔來核對金額，所以價格只要改這裡。endpoint 填 Apps Script 網頁應用程式網址後才會開放送出；空白時頁面只顯示價目並請信眾來電。",
+  "_說明": "線上點燈報名頁（/diandeng/）的設定。改這個檔就能改燈別、價格、截止日；報名後端（Apps Script）也讀這個檔來核對金額，所以價格只要改這裡。endpoint 填 Apps Script 網頁應用程式網址後才會開放送出；空白時頁面只顯示價目並請信眾來電。 liff_id 填 LINE Developers 建立的 LIFF ID 後，從 LINE 開啟會由小龍私訊報名編號與收款通知。",
   "year": 116,
   "year_label": "丁未年（民國116年）",
   "open": true,
   "deadline": "2027-02-09",
   "deadline_label": "即日起至國曆 2027 年 2 月 9 日（農曆正月初四）止",
-  "endpoint": "",
+  "endpoint": "https://script.google.com/macros/s/AKfycbwa1c8fqANusF2_tAKJ67YI2Eabwkz_Jt1xmcLmLgH6blPinbAh3MnrNLRP2sgbQTJ7bw/exec",
+  "liff_id": "",
   "max_people": 12,
   "lamps": [
-    {"code": "p2", "name": "光明燈", "price": 300, "unit": "每人", "note": "祈求元神光采、平安順遂。正月初五開燈，臘月廿四送神日退燈。"},
-    {"code": "p3", "name": "安太歲", "price": 300, "unit": "每人", "note": "當年犯太歲生肖建議安奉；生肖以本宮公告為準。"},
-    {"code": "p7", "name": "文昌燈", "price": 300, "unit": "每人", "note": "學生、考生、進修者祈求學業順利。"},
-    {"code": "p4", "name": "財庫燈", "price": 1000, "unit": "每人", "note": "祈求財運亨通、事業順利。"},
-    {"code": "p6", "name": "福田燈（全年）", "price": 2400, "unit": "每人", "note": "點燈種福田，全年祈福。"},
-    {"code": "p1", "name": "福田燈（半年）", "price": 1200, "unit": "每人", "note": "點燈種福田，半年祈福。"},
-    {"code": "p5", "name": "新春大祭改", "price": 400, "unit": "每人", "note": "正月舉行，日期依本宮公告；本人不克前來可由師兄姐代理（請備一件衣服）。"}
+    {
+      "code": "p2",
+      "name": "光明燈",
+      "price": 300,
+      "unit": "每人",
+      "note": "祈求元神光采、平安順遂。正月初五開燈，臘月廿四送神日退燈。"
+    },
+    {
+      "code": "p3",
+      "name": "安太歲",
+      "price": 300,
+      "unit": "每人",
+      "note": "當年犯太歲生肖建議安奉；生肖以本宮公告為準。"
+    },
+    {
+      "code": "p7",
+      "name": "文昌燈",
+      "price": 300,
+      "unit": "每人",
+      "note": "學生、考生、進修者祈求學業順利。"
+    },
+    {
+      "code": "p4",
+      "name": "財庫燈",
+      "price": 1000,
+      "unit": "每人",
+      "note": "祈求財運亨通、事業順利。"
+    },
+    {
+      "code": "p6",
+      "name": "福田燈（全年）",
+      "price": 2400,
+      "unit": "每人",
+      "note": "點燈種福田，全年祈福。"
+    },
+    {
+      "code": "p1",
+      "name": "福田燈（半年）",
+      "price": 1200,
+      "unit": "每人",
+      "note": "點燈種福田，半年祈福。"
+    },
+    {
+      "code": "p5",
+      "name": "新春大祭改",
+      "price": 400,
+      "unit": "每人",
+      "note": "正月舉行，日期依本宮公告；本人不克前來可由師兄姐代理（請備一件衣服）。"
+    }
   ],
   "taisui_note": "",
   "payment": {

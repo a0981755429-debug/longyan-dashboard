@@ -794,6 +794,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     var st = state();
     if (!st.ok) { $('status').hidden = false; $('status').textContent = st.msg; $('submitBtn').disabled = true; }
     initHistory(cfg, st.ok);
+    initLiff(cfg);
     addPerson();
     $('addPerson').onclick = function () {
       if (document.querySelectorAll('.person').length >= (cfg.max_people || 12)) { alertErr('一次最多報名 ' + (cfg.max_people || 12) + ' 位，其餘請再送一筆。'); return; }
@@ -989,6 +990,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       contact: { name: $('cName').value.trim(), phone: $('cPhone').value.trim(), line: $('cLine').value.trim(), email: $('cEmail').value.trim() },
       note: $('note').value.trim(), payment: payEl ? payEl.value : '到宮繳費', people: people, agree: true
     };
+    if (LIFF.idToken) body.idToken = LIFF.idToken;
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…';
     // 用 text/plain 送出，Apps Script 才不會被瀏覽器的跨網域預檢擋下
     fetch(CFG.endpoint, { method: 'POST', body: JSON.stringify(body) })
@@ -1001,6 +1003,30 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
         alertErr('送出失敗：' + e.message + '\n請稍後再試，或來電 (02) 8942-3925 登記。');
         btn.disabled = false; btn.textContent = '送出報名';
       });
+  }
+
+  // ===== LINE 內開啟（LIFF）=====
+  // lamps.json 填 liff_id 後，從小龍／官方帳號選單打開時會取得 LINE 身分，
+  // 送出後小龍私訊報名編號，幹部登記已繳費後再私訊收款通知。一般瀏覽器開啟照常可報名。
+  var LIFF = { idToken: '' };
+  function initLiff(cfg) {
+    if (!cfg.liff_id) return;
+    var sc = document.createElement('script');
+    sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+    sc.onload = function () {
+      if (!window.liff) return;
+      liff.init({ liffId: cfg.liff_id }).then(function () {
+        if (!liff.isInClient() && !liff.isLoggedIn()) return; // 一般瀏覽器：不強迫登入 LINE
+        if (!liff.isLoggedIn()) { liff.login(); return; }
+        LIFF.idToken = liff.getIDToken() || '';
+        return liff.getProfile().then(function (pf) {
+          if (pf && pf.displayName && !$('cName').value) $('cName').placeholder = pf.displayName;
+          var st = $('status');
+          if (LIFF.idToken && st.hidden) { st.hidden = false; st.textContent = '已用 LINE 開啟：送出後小龍會私訊您報名編號，收到油香後也會通知您。'; }
+        });
+      }).catch(function (e) { console.log('LIFF 初始化失敗：' + e.message); });
+    };
+    document.head.appendChild(sc);
   }
 
   // The registration endpoint must handle both history actions before history_enabled is turned on.
