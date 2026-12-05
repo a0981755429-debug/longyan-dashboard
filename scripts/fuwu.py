@@ -19,6 +19,8 @@ def esc(s):
 def cta(t):
     """頁尾行動按鈕：有 LINE 連結就放「加 LINE」，否則請信眾來電。"""
     out = []
+    if t.get("signup_url"):
+        out.append(f'<a class="btn" href="{esc(t["signup_url"])}">🏮 線上點燈報名</a>')
     if t.get("line_url"):
         out.append(f'<a class="btn line" href="{esc(t["line_url"])}" rel="noopener">加 LINE 登記・洽詢</a>')
     out.append(f'<a class="btn" href="tel:{esc(t["phone"].replace("(", "").replace(")", "").replace(" ", "").replace("-", ""))}">來電 {esc(t["phone"])}</a>')

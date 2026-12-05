@@ -168,6 +168,8 @@ def main():
     (OUT / "data").mkdir(parents=True)
     for f in STATIC:
         shutil.copy(f, OUT / f)
+    # 線上點燈報名頁（只有網頁與燈別設定；報名資料存在 Apps Script 的私人試算表，不經過這裡）
+    shutil.copytree("diandeng", OUT / "diandeng")
     now = dt.datetime.now(TZ).isoformat(timespec="minutes")
     prev = previous_meta().get("sheets", {})
     sheets = {}
