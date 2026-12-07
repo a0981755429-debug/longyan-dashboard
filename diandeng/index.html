@@ -995,7 +995,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       note: $('note').value.trim(), payment: payEl ? payEl.value : '到宮繳費', people: people, agree: true
     };
     if (body.payment === '銀行匯款') body.bankLast5 = $('bankLast5').value.trim();
-    if (LIFF.idToken) body.idToken = LIFF.idToken;
+    if (LIFF.idToken) { body.idToken = LIFF.idToken; if (LIFF.oa) body.oa = LIFF.oa; }
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…';
     // 用 text/plain 送出，Apps Script 才不會被瀏覽器的跨網域預檢擋下
     fetch(CFG.endpoint, { method: 'POST', body: JSON.stringify(body) })
@@ -1013,14 +1013,18 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
   // ===== LINE 內開啟（LIFF）=====
   // lamps.json 填 liff_id 後，從小龍／官方帳號選單打開時會取得 LINE 身分，
   // 送出後小龍私訊報名編號，幹部登記已繳費後再私訊收款通知。一般瀏覽器開啟照常可報名。
-  var LIFF = { idToken: '' };
+  var LIFF = { idToken: '', oa: '' };
   function initLiff(cfg) {
-    if (!cfg.liff_id) return;
+    // 網址 ?oa=temple → 宮裡官方帳號那一套 LIFF（lamps.json liff_ids.temple）；沒帶 = 小龍（liff_id）
+    var oa = (new URLSearchParams(location.search).get('oa') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var liffId = oa ? ((cfg.liff_ids || {})[oa] || '') : cfg.liff_id;
+    if (!liffId) return;
+    LIFF.oa = oa;
     var sc = document.createElement('script');
     sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
     sc.onload = function () {
       if (!window.liff) return;
-      liff.init({ liffId: cfg.liff_id }).then(function () {
+      liff.init({ liffId: liffId }).then(function () {
         if (!liff.isInClient() && !liff.isLoggedIn()) { // 電腦版 LINE／一般瀏覽器：不強迫登入，給一個按鈕
           var st0 = $('status');
           if (st0 && st0.hidden) {
@@ -1035,7 +1039,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
         return liff.getProfile().then(function (pf) {
           if (pf && pf.displayName && !$('cName').value) $('cName').placeholder = pf.displayName;
           var st = $('status');
-          if (LIFF.idToken && st.hidden) { st.hidden = false; st.textContent = '已用 LINE 開啟：送出後小龍會私訊您報名編號，收到油香後也會通知您。'; }
+          if (LIFF.idToken && st.hidden) { st.hidden = false; st.textContent = '已用 LINE 開啟：送出後會在 LINE 私訊您報名單，收到油香後也會通知您。'; }
         });
       }).catch(function (e) { console.log('LIFF 初始化失敗：' + e.message); });
     };
