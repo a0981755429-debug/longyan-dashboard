@@ -114,7 +114,9 @@ def from_cal(rows, skip_codes):
     for r in rows:
         d = _date(r.get("國曆日期"))
         name, code = r.get("活動", ""), r.get("活動代碼", "")
-        if not d or not name or code in skip_codes:
+        # 03 與 05 同活動代碼時以 05 為準；但小龍在 LINE 新增的事項（備註有「LINE 新增」）是新的，一律保留
+        fresh = "LINE 新增" in (r.get("依據與備註") or "")
+        if not d or not name or (code in skip_codes and not fresh):
             continue
         status = r.get("日期狀態", "")
         title = name if status in ("已決議", "") else f"{name}（{status}）"
