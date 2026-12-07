@@ -670,7 +670,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       <section class="form-section">
         <h2 id="peopleHeading" tabindex="-1">點燈人資料</h2>
         <p class="card notice" id="historyApplied" tabindex="-1" hidden></p>
-        <p class="lead">可一起為家人報名，每位點燈人各填一份。生辰請填<b>農曆</b>，不知道時辰可選「不詳」。標有 <b>*</b> 的欄位為必填。</p>
+        <p class="lead">可一起為家人報名，每位點燈人各填一份。生辰請填<b>農曆</b>，不知道時辰可選「吉時」。標有 <b>*</b> 的欄位為必填。</p>
         <div id="people"></div>
         <button type="button" class="btn ghost noprint" id="addPerson">＋ 新增一位點燈人</button>
       </section>
@@ -751,7 +751,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
 (function () {
   'use strict';
   var CFG = null, seq = 0;
-  var SHICHEN = ['不詳', '子時（23–01）', '丑時（01–03）', '寅時（03–05）', '卯時（05–07）', '辰時（07–09）', '巳時（09–11）',
+  var SHICHEN = ['吉時', '子時（23–01）', '丑時（01–03）', '寅時（03–05）', '卯時（05–07）', '辰時（07–09）', '巳時（09–11）',
     '午時（11–13）', '未時（13–15）', '申時（15–17）', '酉時（17–19）', '戌時（19–21）', '亥時（21–23）'];
   var ZODIAC = '鼠牛虎兔龍蛇馬羊猴雞狗豬';
   var $ = function (id) { return document.getElementById(id); };
@@ -789,8 +789,14 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     if (cfg.taisui_note) { $('taisuiNote').hidden = false; $('taisuiNote').textContent = cfg.taisui_note; }
     $('privacyText').textContent = '我已閱讀並同意：' + cfg.privacy;
     var pay = '<label class="check"><input type="radio" name="pay" value="到宮繳費" checked><span>' + esc(cfg.payment.cash) + '</span></label>';
-    if (cfg.payment.bank) pay += '<label class="check"><input type="radio" name="pay" value="銀行轉帳"><span>銀行轉帳：' + esc(cfg.payment.bank) + '。' + esc(cfg.payment.bank_note) + '</span></label>';
+    pay += '<label class="check"><input type="radio" name="pay" value="銀行匯款"><span style="white-space:pre-line">銀行匯款\n' + esc(cfg.payment.bank || '匯款帳號請來電 (02) 8942-3925 洽詢') + '</span></label>' +
+      '<div id="last5Box" hidden><label class="req" for="bankLast5">匯款帳號末五碼</label>' +
+      '<input id="bankLast5" inputmode="numeric" maxlength="5" placeholder="例如 12345" autocomplete="off">' +
+      '<div class="lead" style="font-size:15px">' + esc(cfg.payment.bank_note || '') + '</div></div>';
     $('payBox').innerHTML = pay;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=pay]'), function (r) {
+      r.addEventListener('change', function () { $('last5Box').hidden = r.value !== '銀行匯款' || !r.checked; });
+    });
     var st = state();
     if (!st.ok) { $('status').hidden = false; $('status').textContent = st.msg; $('submitBtn').disabled = true; }
     initHistory(cfg, st.ok);
@@ -961,6 +967,8 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     }
     check($('cName').value.trim(), '請填聯絡人姓名', 'cName');
     check($('cPhone').value.replace(/\D/g, '').length >= 8, '請填正確的聯絡電話', 'cPhone');
+    var payNow = document.querySelector('input[name=pay]:checked');
+    if (payNow && payNow.value === '銀行匯款') check(/^\d{5}$/.test($('bankLast5').value.trim()), '請填匯款帳號末五碼（5 位數字）', 'bankLast5');
     check($('agree').checked, '請勾選同意個資說明', 'agree');
     return {messages: messages, first: first};
   }
@@ -986,6 +994,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       contact: { name: $('cName').value.trim(), phone: $('cPhone').value.trim(), line: $('cLine').value.trim(), email: $('cEmail').value.trim() },
       note: $('note').value.trim(), payment: payEl ? payEl.value : '到宮繳費', people: people, agree: true
     };
+    if (body.payment === '銀行匯款') body.bankLast5 = $('bankLast5').value.trim();
     if (LIFF.idToken) body.idToken = LIFF.idToken;
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…';
     // 用 text/plain 送出，Apps Script 才不會被瀏覽器的跨網域預檢擋下
@@ -1193,8 +1202,8 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     });
     rows += '<tr><th colspan="2">合計</th><th style="text-align:right">' + money(res.total) + '</th></tr>';
     $('dTable').innerHTML = rows;
-    var p = body.payment === '銀行轉帳' && CFG.payment.bank ? '銀行轉帳：' + CFG.payment.bank + '。' + CFG.payment.bank_note : CFG.payment.cash;
-    $('dPay').textContent = '繳費方式：' + p;
+    var p = body.payment === '銀行匯款' ? '銀行匯款（末五碼 ' + body.bankLast5 + '）' + '。本宮對帳後會再通知您。' + (CFG.payment.bank ? '\n' + CFG.payment.bank : '') : CFG.payment.cash;
+    $('dPay').textContent = '繳費方式：' + p; $('dPay').style.whiteSpace = 'pre-line';
   }
 })();
 </script>
