@@ -832,7 +832,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       '<select data-k="bd" aria-label="農曆日">' + dOpts + '</select>' +
       '<select data-k="bt" aria-label="時辰">' + SHICHEN.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
       '<div class="zodiac" data-z></div>' +
-      '<label class="req">地址</label>' +
+      '<label>地址（選填）</label><div class="lead" style="font-size:15px;margin:-2px 0 4px">第一次報名或地址有變更者，請務必填寫。</div>' +
       (first ? '' : '<label class="check" style="margin:0 0 4px"><input type="checkbox" data-same checked><span>地址同第一位點燈人</span></label>') +
       '<input data-k="addr" maxlength="100" autocomplete="street-address" placeholder="新北市中和區…"' + (first ? '' : ' hidden') + '>' +
       '<label class="req">選擇燈別（可選多項）</label><div class="lamps">' +
@@ -840,7 +840,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       '</div>';
     $('people').appendChild(el);
     var fields = [
-      ['[data-k=name]', '姓名'], ['[data-k=gender]', '性別'], ['[data-k=addr]', '地址'],
+      ['[data-k=name]', '姓名'], ['[data-k=gender]', '性別'], ['[data-k=addr]', '地址（選填）'],
       ['[data-sd]', '國曆生日'], ['[data-st]', '出生時間（選填）']
     ];
     fields.forEach(function (config, index) {
@@ -953,10 +953,6 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       need(person.gender, '性別', '[data-k=gender]');
       var missingDate = !person.birthYear ? 'by' : !person.birthMonth ? 'bm' : !person.birthDay ? 'bd' : '';
       if (missingDate) need(false, '農曆生辰', '[data-k=' + missingDate + ']');
-      var address = card.querySelector('[data-k=addr]');
-      if (!person.address) {
-        missing.push('地址'); mark(address.hidden ? cards[0].querySelector('[data-k=addr]') : address);
-      }
       need(person.lamps.length, '燈別', '.lamp input');
       if (missing.length) messages.push('第 ' + (index + 1) + ' 位請填寫或選擇：' + missing.join('、'));
     });
