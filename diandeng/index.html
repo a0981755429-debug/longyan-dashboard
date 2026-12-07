@@ -1021,7 +1021,15 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     sc.onload = function () {
       if (!window.liff) return;
       liff.init({ liffId: cfg.liff_id }).then(function () {
-        if (!liff.isInClient() && !liff.isLoggedIn()) return; // 一般瀏覽器：不強迫登入 LINE
+        if (!liff.isInClient() && !liff.isLoggedIn()) { // 電腦版 LINE／一般瀏覽器：不強迫登入，給一個按鈕
+          var st0 = $('status');
+          if (st0 && st0.hidden) {
+            st0.hidden = false;
+            st0.innerHTML = '想在 LINE 收到報名單？<button type="button" class="btn" id="liffLogin" style="margin-left:6px;padding:4px 12px">用 LINE 登入</button>';
+            $('liffLogin').onclick = function () { liff.login({ redirectUri: location.href }); };
+          }
+          return;
+        }
         if (!liff.isLoggedIn()) { liff.login(); return; }
         LIFF.idToken = liff.getIDToken() || '';
         return liff.getProfile().then(function (pf) {
@@ -1204,6 +1212,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     $('dTable').innerHTML = rows;
     var p = body.payment === '銀行匯款' ? '銀行匯款（末五碼 ' + body.bankLast5 + '）' + '。本宮對帳後會再通知您。' + (CFG.payment.bank ? '\n' + CFG.payment.bank : '') : CFG.payment.cash;
     $('dPay').textContent = '繳費方式：' + p; $('dPay').style.whiteSpace = 'pre-line';
+    if (res.line) $('dPay').textContent += '\n\nLINE 私訊：' + res.line;
   }
 })();
 </script>
