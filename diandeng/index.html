@@ -789,7 +789,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     if (cfg.taisui_note) { $('taisuiNote').hidden = false; $('taisuiNote').textContent = cfg.taisui_note; }
     $('privacyText').textContent = '我已閱讀並同意：' + cfg.privacy;
     var pay = '<label class="check"><input type="radio" name="pay" value="到宮繳費" checked><span>' + esc(cfg.payment.cash) + '</span></label>';
-    pay += '<label class="check"><input type="radio" name="pay" value="銀行匯款"><span>銀行匯款：' + esc(cfg.payment.bank || '匯款帳號請來電 (02) 8942-3925 洽詢') + '</span></label>' +
+    pay += '<label class="check"><input type="radio" name="pay" value="銀行匯款"><span style="white-space:pre-line">銀行匯款\n' + esc(cfg.payment.bank || '匯款帳號請來電 (02) 8942-3925 洽詢') + '</span></label>' +
       '<div id="last5Box" hidden><label class="req" for="bankLast5">匯款帳號末五碼</label>' +
       '<input id="bankLast5" inputmode="numeric" maxlength="5" placeholder="例如 12345" autocomplete="off">' +
       '<div class="lead" style="font-size:15px">' + esc(cfg.payment.bank_note || '') + '</div></div>';
@@ -1202,8 +1202,8 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     });
     rows += '<tr><th colspan="2">合計</th><th style="text-align:right">' + money(res.total) + '</th></tr>';
     $('dTable').innerHTML = rows;
-    var p = body.payment === '銀行匯款' ? '銀行匯款（末五碼 ' + body.bankLast5 + '）' + (CFG.payment.bank ? '：' + CFG.payment.bank : '') + '。本宮對帳後會再通知您。' : CFG.payment.cash;
-    $('dPay').textContent = '繳費方式：' + p;
+    var p = body.payment === '銀行匯款' ? '銀行匯款（末五碼 ' + body.bankLast5 + '）' + '。本宮對帳後會再通知您。' + (CFG.payment.bank ? '\n' + CFG.payment.bank : '') : CFG.payment.cash;
+    $('dPay').textContent = '繳費方式：' + p; $('dPay').style.whiteSpace = 'pre-line';
   }
 })();
 </script>
