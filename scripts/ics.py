@@ -181,7 +181,7 @@ def collect(data_dir, ann_path=None):
     ev_codes = {x.get("活動代碼") for x in r["ev"] if x.get("活動代碼")}
     items = (from_ev(r["ev"]) + from_cal(r["cal"], ev_codes) + from_lunar(r["lunar"])
              + from_open(r["todo"], "todo", "期限", lambda x: x.get("待辦事項"), "待辦",
-                         lambda x: _desc(("編號", x.get("編號")), ("活動代碼", x.get("活動代碼")), ("負責", x.get("負責") or "未指派"),
+                         lambda x: _desc(("編號", x.get("編號")), ("活動代碼", x.get("活動代碼")), ("負責", x.get("負責")),
                                          ("優先", x.get("優先")), ("狀態", x.get("狀態"))))
              + from_open(r["doc"], "doc", "到期日", lambda x: x.get("內容大綱") or x.get("編別/項目"), "申辦",
                          lambda x: _desc(("編號", x.get("編號")), ("案件", x.get("案件")), ("項目", x.get("編別/項目")),
