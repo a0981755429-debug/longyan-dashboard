@@ -461,13 +461,13 @@ header.editor-header{display:flex;gap:16px;align-items:center;padding:8px 0 20px
 </div>
 <script>
 const FILES = {
-  cal: "1HQ02MEG6PlqPCZr_zp5nSfnB2LEr6rCIDhChI2TLffs",
+  cal: "1xdsTOcM2hcG4pZe2hI62jc_r_2JTiYXRHPNsSosT92c",
   todo: "1rbiAfRnxZS_LUhRVu9f4mEjV9HtvCPa-TVNSzQh_PSc",
   mtg: "1ZS5IsVC1dL9HUyPrXR5ypuuavoEdF8-WamwKGEu0PRg",
   doc: "1iRKSySM7T0LRll96DtT8fgPF_MsVyUksySv5w9Ds_jE",
   ev: "1dsCVh2H2n4ioPwgqdaetMzvSLoGOWZOtFoWMFtQmGWc",
   lunar: "1YjIoDl58A4qPNschFwA-ICS2zYLQZaZu_12h-E25_48",
-  rec: "1osJl3bXDSt2G8u6_dsulcPm-Qb8yAYUTZsUJgzHuvgI"
+  rec: "1xx9X6PAWXQjRsf4TzR2c_ZaOYjVNalionF1AfkV8alY"
 };
 const DOW = ["日","一","二","三","四","五","六"];
 const state = { rec: null, who: new URLSearchParams(location.search).get("who")||"", cal: null, todo: null, mtg: null, doc: null, ev: null, lunar: null, ann: null, flow: null, dec: null, err: {}, at: {}, tab: "todo", filter: "未完成" };
@@ -534,12 +534,12 @@ const lyKind=s=>/會議|行政|公文|申辦|會務/.test(s)?"admin":/禮斗|普
 function lyItems(d){
  const out=[],seen=new Set();
  function add(n,kind,info,id){if(!n||seen.has(id))return;seen.add(id);out.push({n,kind,info});}
- (state.cal||[]).forEach(r=>{if(lySame(toDate(r["國曆日期"]),d))add(r["活動"],lyKind((r["類別"]||"")+" "+(r["活動"]||"")),(r["主辦"]||"")+"・"+(r["日期狀態"]||""),"cal|"+r["活動"]);});
+ (state.cal||[]).forEach(r=>{if(lySame(toDate(r["國曆日期"]),d))add(r["活動"],lyKind((r["類別"]||"")+" "+(r["活動"]||"")),[r["主辦"],r["日期狀態"]].filter(Boolean).join("・"),"cal|"+r["活動"]);});
  (state.lunar||[]).forEach(r=>{if(!lySame(toDate(r["國曆日期"]),d))return;const n=r["項目"]||r["活動"];if(out.some(e=>e.n===n))return;add(n,lyKind((r["類別"]||"")+" "+n),(r["農曆"]||"")+"・"+(r["可信度"]||""),"lunar|"+n);});
  (state.todo||[]).forEach(r=>{if(isOpen(r)&&lySame(toDate(r["期限"]),d))add(r["待辦事項"],"task",(r["負責"]?r["負責"]+"・":"")+(r["狀態"]||""),"todo|"+r["編號"]);});
 
  (state.ann||[]).forEach(r=>{if(lySame(toDate(r["發布日期"]),d))add("公告排程："+(r["標題"]||r["活動"]),"publish",(r["發布時間"]||"")+"・"+(r["可信度"]||"草稿"),"ann|"+r["標題"]+"|"+r["發布時間"]);});
- (state.rec||[]).forEach(r=>{if(isOpen(r)&&lySame(toDate(r["期限"]),d))add("文書期限："+(r["主旨／決議內容"]||r["來源"]),"admin",(r["負責"]||"")+"・"+(r["狀態"]||""),"rec|"+r["編號"]);});
+ (state.rec||[]).forEach(r=>{if(isOpen(r)&&lySame(toDate(r["期限"]),d))add("文書期限："+(r["主旨／決議內容"]||r["來源"]),"admin",[r["負責"],r["狀態"]].filter(Boolean).join("・"),"rec|"+r["編號"]);});
  return out;
 }
 function lyVisibleItems(d){return lyItems(d).filter(x=>LY_CAL.kinds.has(x.kind));}
@@ -687,7 +687,7 @@ function renderUpcoming(){
     const when = n===0? `<span class="pill p-red">今天</span>` : `<span class="pill p-mute">${n} 天後</span>`;
     const prep = e._p && e._p<=today ? `<span class="pill p-gold">籌備中</span>` : (e._p? `<span class="meta">${md(e._p)} 起籌備</span>`:"");
     return `<div class="row"><div class="date">${md(e._d)}<span class="dow">週${DOW[e._d.getDay()]}${e["農曆"]?`・${esc(e["農曆"])}`:""}</span></div>
-      <div><div class="ttl">${esc(e["活動"])}</div><div class="meta">${esc(e["主辦"])}・${esc(e["日期狀態"])}</div></div>
+      <div><div class="ttl">${esc(e["活動"])}</div><div class="meta">${[e["主辦"],e["日期狀態"]].filter(Boolean).map(esc).join("・")}</div></div>
       <div class="right" style="display:grid;gap:4px;justify-items:end">${when}${prep}</div></div>`;
   }).join("");
 }
@@ -738,8 +738,9 @@ function renderPanel(){
   } else if(state.tab==="cal"){
     const f=state.filter;
     const rows=data.filter(e=>{const d=toDate(e["國曆日期"]); return f==="全部" || (f==="未來"&&d&&d>=today) || e["類別"]===f;});
-    html=`<table><thead><tr><th>國曆</th><th>星期</th><th>農曆</th><th>活動</th><th>類別</th><th>開始籌備</th><th>主辦</th><th>日期狀態</th><th>依據與備註</th></tr></thead><tbody>`+
-      rows.map(e=>`<tr><td class="num">${esc(e["國曆日期"])}</td><td>${esc(e["星期"])}</td><td>${esc(e["農曆"])}</td><td>${esc(e["活動"])}</td><td>${esc(e["類別"])}</td><td class="num">${esc(e["建議開始籌備"])}</td><td>${esc(e["主辦"])}</td><td>${statusPill(e["日期狀態"])}</td><td class="meta">${esc(e["依據與備註"])}</td></tr>`).join("")+`</tbody></table>`;
+    const fullCal=rows.some(e=>"主辦" in e);  // 03P 公開版沒有主辦、依據與備註
+    html=`<table><thead><tr><th>國曆</th><th>星期</th><th>農曆</th><th>活動</th><th>類別</th><th>開始籌備</th>${fullCal?"<th>主辦</th>":""}<th>日期狀態</th>${fullCal?"<th>依據與備註</th>":""}</tr></thead><tbody>`+
+      rows.map(e=>`<tr><td class="num">${esc(e["國曆日期"])}</td><td>${esc(e["星期"])}</td><td>${esc(e["農曆"])}</td><td>${esc(e["活動"])}</td><td>${esc(e["類別"])}</td><td class="num">${esc(e["建議開始籌備"])}</td>${fullCal?`<td>${esc(e["主辦"])}</td>`:""}<td>${statusPill(e["日期狀態"])}</td>${fullCal?`<td class="meta">${esc(e["依據與備註"])}</td>`:""}</tr>`).join("")+`</tbody></table>`;
     if(!rows.length) html=`<div class="empty">沒有符合的行事。</div>`;
   } else if(state.tab==="ev"){
     const f=state.filter;
@@ -778,8 +779,9 @@ function renderPanel(){
   } else if(state.tab==="rec"){
     const f=state.filter;
     const rows=data.filter(r=> f==="全部" || (f==="未完成"&&isOpen(r)) || r["類型"]===f || (f==="會議決議"&&/決議/.test(r["類型"]))).slice().sort((a,b)=>(toDate(b["日期"])||0)-(toDate(a["日期"])||0));
-    html=`<table><thead><tr><th>編號</th><th>日期</th><th>類型</th><th>來源・文號</th><th>主旨／決議內容</th><th>負責</th><th>期限</th><th>狀態</th><th>對應待辦・備註</th></tr></thead><tbody>`+
-      rows.map(r=>{const d=toDate(r["期限"]), over=d&&isOpen(r)&&d<today; return `<tr class="${over?"over":""}"><td class="num">${esc(r["編號"])}</td><td class="num">${esc(r["日期"])}</td><td style="white-space:nowrap">${esc(r["類型"])}</td><td>${esc(r["來源"])}${r["文號"]?`<div class="meta">${esc(r["文號"])}</div>`:""}</td><td>${esc(r["主旨／決議內容"])}</td><td style="white-space:nowrap">${esc(r["負責"])}</td><td class="num">${esc(r["期限"])||"—"}</td><td>${statusPill(r["狀態"],over)}</td><td class="meta">${esc(r["對應待辦"])}${r["備註"]?`<br>${esc(r["備註"])}`:""}</td></tr>`;}).join("")+`</tbody></table>`;
+    const fullRec=rows.some(r=>"負責" in r);  // 09P 公開版沒有來源、文號、負責、對應待辦、備註
+    html=(rows.length?"":`<div class="empty">目前沒有對外公布的公文或決議。</div>`)+`<table><thead><tr><th>編號</th><th>日期</th><th>類型</th>${fullRec?"<th>來源・文號</th>":""}<th>主旨／決議內容</th>${fullRec?"<th>負責</th>":""}<th>期限</th><th>狀態</th>${fullRec?"<th>對應待辦・備註</th>":""}</tr></thead><tbody>`+
+      rows.map(r=>{const d=toDate(r["期限"]), over=d&&isOpen(r)&&d<today; return `<tr class="${over?"over":""}"><td class="num">${esc(r["編號"])}</td><td class="num">${esc(r["日期"])}</td><td style="white-space:nowrap">${esc(r["類型"])}</td>${fullRec?`<td>${esc(r["來源"])}${r["文號"]?`<div class="meta">${esc(r["文號"])}</div>`:""}</td>`:""}<td>${esc(r["主旨／決議內容"])}</td>${fullRec?`<td style="white-space:nowrap">${esc(r["負責"])}</td>`:""}<td class="num">${esc(r["期限"])||"—"}</td><td>${statusPill(r["狀態"],over)}</td>${fullRec?`<td class="meta">${esc(r["對應待辦"])}${r["備註"]?`<br>${esc(r["備註"])}`:""}</td>`:""}</tr>`;}).join("")+`</tbody></table>`;
     if(!rows.length) html=`<div class="empty">沒有符合「${esc(f)}」的項目。</div>`;
   } else if(state.tab==="dec"){
     const f=state.filter;
@@ -837,7 +839,7 @@ function editorPreview(){
  const work=active.slice().sort((a,b)=>{
  const da=toDate(a["期限"]),db=toDate(b["期限"]);return (da?+da:Infinity)-(db?+db:Infinity);
  }).slice(0,7);
- p.innerHTML=work.length?work.map(r=>'<div class="office-record"><span class="office-record-title">'+esc(r["主旨／決議內容"]||r["來源"]||"未命名工作")+'</span><span class="office-record-meta">'+esc(r["編號"]||"")+'　'+esc(r["負責"]||"未指派")+'　'+(r["期限"]?'期限 '+esc(r["期限"]):'未設定期限')+'　'+esc(r["狀態"]||"")+'</span></div>').join(""):'<div class="empty">目前沒有尚未完成的公文決議。</div>';
+ p.innerHTML=work.length?work.map(r=>'<div class="office-record"><span class="office-record-title">'+esc(r["主旨／決議內容"]||r["來源"]||"未命名工作")+'</span><span class="office-record-meta">'+esc(r["編號"]||"")+'　'+(r["負責"]?esc(r["負責"])+'　':'')+(r["期限"]?'期限 '+esc(r["期限"]):'未設定期限')+'　'+esc(r["狀態"]||"")+'</span></div>').join(""):'<div class="empty">目前沒有尚未完成的公文決議。</div>';
 }
 
 let EDITOR_UNSAVED=false;

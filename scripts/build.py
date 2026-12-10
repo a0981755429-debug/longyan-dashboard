@@ -34,7 +34,8 @@ SHEETS = {
              ["編號", "活動代碼", "待辦事項", "期限", "狀態"], ["期限"]),
     "mtg": ("1ZS5IsVC1dL9HUyPrXR5ypuuavoEdF8-WamwKGEu0PRg", "01 會議記錄總表",
             ["會議名稱", "會議類型", "正式紀錄"], ["西元日期"]),
-    "cal": ("1HQ02MEG6PlqPCZr_zp5nSfnB2LEr6rCIDhChI2TLffs", "03 年度行事曆",
+    # 03、09 也改讀內部平台產生的公開版（不含主辦、依據與備註、來源、文號、負責、備註）
+    "cal": ("1xdsTOcM2hcG4pZe2hI62jc_r_2JTiYXRHPNsSosT92c", "03P 行事曆公開版",
             ["國曆日期", "活動", "類別", "日期狀態"], ["國曆日期", "建議開始籌備"]),
     "doc": ("1iRKSySM7T0LRll96DtT8fgPF_MsVyUksySv5w9Ds_jE", "04 申辦文書進度表",
             ["編號", "案件", "編別/項目", "內容大綱", "狀態"], ["到期日"]),
@@ -42,8 +43,8 @@ SHEETS = {
            ["活動代碼", "大型活動", "活動日", "工作內容", "預估日期", "狀態"], ["活動日", "預估日期"]),
     "lunar": ("1YjIoDl58A4qPNschFwA-ICS2zYLQZaZu_12h-E25_48", "06 農曆祭典推估",
               ["國曆日期", "活動", "項目", "類別", "可信度"], ["國曆日期"]),
-    "rec": ("1osJl3bXDSt2G8u6_dsulcPm-Qb8yAYUTZsUJgzHuvgI", "09 公文與決議追蹤表",
-            ["編號", "類型", "日期", "主旨／決議內容", "負責", "狀態"], ["日期", "期限"]),
+    "rec": ("1xx9X6PAWXQjRsf4TzR2c_ZaOYjVNalionF1AfkV8alY", "09P 公文決議公開版",
+            ["編號", "類型", "日期", "主旨／決議內容", "狀態"], ["日期", "期限"]),
 }
 STATIC = ["index.html", "robots.txt", "workflow.json", "announcements.json", "github.json", "templates.json", "voice.json"]
 OUT = pathlib.Path("_site")
@@ -72,8 +73,8 @@ STATUS_OK = {"todo": {"未開始", "進行中", "等待他人", "待確認", "�
              "rec": {"未開始", "進行中", "等待他人", "待確認", "已完成", "取消", "備忘"}}
 CODE_COLS = {"todo": "活動代碼", "ev": "活動代碼"}
 # 這些表抓不到時「不」沿用網站上一版（舊的 02 副本含負責人，收回權限後不能一直掛著）；可以是 0 筆
-NO_FALLBACK = {"todo"}
-ALLOW_EMPTY = {"todo"}
+NO_FALLBACK = {"todo", "rec", "cal"}
+ALLOW_EMPTY = {"todo", "rec", "cal"}
 
 DATE_OK = re.compile(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})")
 DATE_ROC = re.compile(r"^0?(\d{2,3})[./-](\d{1,2})[./-](\d{1,2})")
