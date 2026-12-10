@@ -29,8 +29,9 @@ SITE_URL = os.environ.get("SITE_URL", "https://a0981755429-debug.github.io/longy
 
 # key: (試算表 ID, 中文名稱, 必要欄位, 日期欄位)
 SHEETS = {
-    "todo": ("1ZWkJc1ilot2s8GneKnsD4npq2LgBQpR5Mf4smaPBDuw", "02 待辦追蹤表",
-             ["編號", "活動代碼", "待辦事項", "負責", "期限", "狀態"], ["期限"]),
+    # 02 正本限幹部；官網只讀內部平台自動產生的「02P 待辦公開版」（只含 公開=是 的列，無負責人、備註）
+    "todo": ("1rbiAfRnxZS_LUhRVu9f4mEjV9HtvCPa-TVNSzQh_PSc", "02P 待辦公開版",
+             ["編號", "活動代碼", "待辦事項", "期限", "狀態"], ["期限"]),
     "mtg": ("1ZS5IsVC1dL9HUyPrXR5ypuuavoEdF8-WamwKGEu0PRg", "01 會議記錄總表",
             ["會議名稱", "會議類型", "正式紀錄"], ["西元日期"]),
     "cal": ("1HQ02MEG6PlqPCZr_zp5nSfnB2LEr6rCIDhChI2TLffs", "03 年度行事曆",
@@ -70,6 +71,9 @@ ID_RULES = {"todo": ("編號", re.compile(r"^T\d{3}$")), "doc": ("編號", re.co
 STATUS_OK = {"todo": {"未開始", "進行中", "等待他人", "待確認", "已完成", "取消", "備忘"},
              "rec": {"未開始", "進行中", "等待他人", "待確認", "已完成", "取消", "備忘"}}
 CODE_COLS = {"todo": "活動代碼", "ev": "活動代碼"}
+# 這些表抓不到時「不」沿用網站上一版（舊的 02 副本含負責人，收回權限後不能一直掛著）；可以是 0 筆
+NO_FALLBACK = {"todo"}
+ALLOW_EMPTY = {"todo"}
 
 DATE_OK = re.compile(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})")
 DATE_ROC = re.compile(r"^0?(\d{2,3})[./-](\d{1,2})[./-](\d{1,2})")
@@ -185,13 +189,20 @@ def main():
             info.update(check(key, text))
             if info["missingCols"]:
                 raise RuntimeError("缺少必要欄位：" + "、".join(info["missingCols"]))
-            if info["rows"] == 0:
+            if info["rows"] == 0 and key not in ALLOW_EMPTY:
                 raise RuntimeError("試算表沒有任何資料列")
             (OUT / "data" / f"{key}.csv").write_text(text, encoding="utf-8")
             info.update(status="ok", masked=masked, droppedCols=dropped, sourceAt=now)
             print(f"已匯入 {name}：{info['rows']} 筆" + (f"，遮蔽 {masked}" if masked else "") + (f"，移除欄位 {dropped}" if dropped else ""))
         except Exception as e:
             info["error"] = str(e)[:200]
+            if key in NO_FALLBACK:
+                # 寫一個只有標題的空檔，蓋掉網站上的舊副本
+                (OUT / "data" / f"{key}.csv").write_text(",".join(SHEETS[key][2]) + "\n", encoding="utf-8")
+                info["status"] = "failed"
+                print(f"::error::{name} 匯入失敗（不沿用舊版）：{e}")
+                sheets[key] = info
+                continue
             try:
                 old = fetch(SITE_URL + f"data/{key}.csv", tries=2).decode("utf-8-sig")
                 # 上一版發布前已遮蔽過；這裡用最新規則再處理一次，規則變嚴時舊資料也跟著變嚴

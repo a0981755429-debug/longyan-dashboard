@@ -462,7 +462,7 @@ header.editor-header{display:flex;gap:16px;align-items:center;padding:8px 0 20px
 <script>
 const FILES = {
   cal: "1HQ02MEG6PlqPCZr_zp5nSfnB2LEr6rCIDhChI2TLffs",
-  todo: "1ZWkJc1ilot2s8GneKnsD4npq2LgBQpR5Mf4smaPBDuw",
+  todo: "1rbiAfRnxZS_LUhRVu9f4mEjV9HtvCPa-TVNSzQh_PSc",
   mtg: "1ZS5IsVC1dL9HUyPrXR5ypuuavoEdF8-WamwKGEu0PRg",
   doc: "1iRKSySM7T0LRll96DtT8fgPF_MsVyUksySv5w9Ds_jE",
   ev: "1dsCVh2H2n4ioPwgqdaetMzvSLoGOWZOtFoWMFtQmGWc",
@@ -536,7 +536,7 @@ function lyItems(d){
  function add(n,kind,info,id){if(!n||seen.has(id))return;seen.add(id);out.push({n,kind,info});}
  (state.cal||[]).forEach(r=>{if(lySame(toDate(r["國曆日期"]),d))add(r["活動"],lyKind((r["類別"]||"")+" "+(r["活動"]||"")),(r["主辦"]||"")+"・"+(r["日期狀態"]||""),"cal|"+r["活動"]);});
  (state.lunar||[]).forEach(r=>{if(!lySame(toDate(r["國曆日期"]),d))return;const n=r["項目"]||r["活動"];if(out.some(e=>e.n===n))return;add(n,lyKind((r["類別"]||"")+" "+n),(r["農曆"]||"")+"・"+(r["可信度"]||""),"lunar|"+n);});
- (state.todo||[]).forEach(r=>{if(isOpen(r)&&lySame(toDate(r["期限"]),d))add(r["待辦事項"],"task",(r["負責"]||"未指派")+"・"+(r["狀態"]||""),"todo|"+r["編號"]);});
+ (state.todo||[]).forEach(r=>{if(isOpen(r)&&lySame(toDate(r["期限"]),d))add(r["待辦事項"],"task",(r["負責"]?r["負責"]+"・":"")+(r["狀態"]||""),"todo|"+r["編號"]);});
 
  (state.ann||[]).forEach(r=>{if(lySame(toDate(r["發布日期"]),d))add("公告排程："+(r["標題"]||r["活動"]),"publish",(r["發布時間"]||"")+"・"+(r["可信度"]||"草稿"),"ann|"+r["標題"]+"|"+r["發布時間"]);});
  (state.rec||[]).forEach(r=>{if(isOpen(r)&&lySame(toDate(r["期限"]),d))add("文書期限："+(r["主旨／決議內容"]||r["來源"]),"admin",(r["負責"]||"")+"・"+(r["狀態"]||""),"rec|"+r["編號"]);});
@@ -703,7 +703,7 @@ function renderAttention(){
   el.innerHTML=items.map(t=>{
     const d=toDate(t["期限"]);
     return `<div class="row"><div class="date">${d? md(d):"—"}<span class="dow">${esc(t["編號"])}</span></div>
-      <div><div class="ttl">${esc(t["待辦事項"])}</div><div class="meta">${esc(t["負責"])}・${esc(t["來源會議"])}</div></div>
+      <div><div class="ttl">${esc(t["待辦事項"])}</div><div class="meta">${[t["負責"],t["來源會議"]].filter(Boolean).map(esc).join("・")}</div></div>
       <div class="right" style="display:grid;gap:4px;justify-items:end">${priPill(t)}${statusPill(t["狀態"], isOver(t))}</div></div>`;
   }).join("");
 }
@@ -724,15 +724,16 @@ function renderPanel(){
   for(const k of ["todo","cal","mtg","doc","ev","lunar","ann","flow","rec"]) $("tab-"+k).setAttribute("aria-selected", String(state.tab===k));
   const fs=FILTERS[state.tab]; if(!fs.includes(state.filter)) state.filter=fs[0];
   $("filters").innerHTML=fs.map(f=>`<button type="button" data-f="${f}" aria-pressed="${state.filter===f}">${f}</button>`).join("")+
-    (state.tab==="todo"&&state.todo?`<label class="meta" style="margin-left:auto">我的工作：<select id="who"><option value="">全部人</option>${[...new Set(state.todo.flatMap(t=>(t["負責"]||"").split(/[／\/、,，（）()]/).map(x=>x.replace(/主席|紀錄/g,"").trim()).filter(x=>x&&x.length<=6)))].sort().map(n=>`<option ${n===state.who?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`:"");
+    (state.tab==="todo"&&state.todo&&state.todo.some(t=>"負責" in t)?`<label class="meta" style="margin-left:auto">我的工作：<select id="who"><option value="">全部人</option>${[...new Set(state.todo.flatMap(t=>(t["負責"]||"").split(/[／\/、,，（）()]/).map(x=>x.replace(/主席|紀錄/g,"").trim()).filter(x=>x&&x.length<=6)))].sort().map(n=>`<option ${n===state.who?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`:"");
   const box=$("panel"), data=state[state.tab];
   if(!data){ box.innerHTML=`<div class="empty">${esc(state.err[state.tab]||"讀取中…")}</div>`; return; }
   let html="";
   if(state.tab==="todo"){
     const f=state.filter;
     const rows=data.filter(t=> !state.who || (t["負責"]||"").includes(state.who)).filter(t=> f==="全部" || (f==="未完成"&&isOpen(t)) || (f==="逾期"&&isOver(t)) || (f==="緊急・高"&&isOpen(t)&&priRank(t)<=1) || t["狀態"]===f);
-    html=`<table><thead><tr><th>編號</th><th>待辦事項</th><th>活動代碼</th><th>負責</th><th>期限</th><th>優先</th><th>狀態</th><th>備註</th></tr></thead><tbody>`+
-      rows.map(t=>`<tr class="${isOver(t)?"over":""}"><td class="num">${esc(t["編號"])}</td><td>${esc(t["待辦事項"])}</td><td>${esc(t["活動代碼"])}</td><td>${esc(t["負責"])}</td><td class="num">${esc(t["期限"])||"—"}</td><td>${priPill(t)}</td><td>${statusPill(t["狀態"],isOver(t))}</td><td class="meta">${esc(t["備註"])}</td></tr>`).join("")+`</tbody></table>`;
+    const full=data.some(t=>"負責" in t);  // 官網精簡版（02P）沒有負責、優先、備註
+    html=(rows.length?"":`<div class="empty">目前沒有對外公布的待辦事項。</div>`)+`<table><thead><tr><th>編號</th><th>待辦事項</th><th>活動代碼</th>${full?"<th>負責</th>":""}<th>期限</th>${full?"<th>優先</th>":""}<th>狀態</th>${full?"<th>備註</th>":""}</tr></thead><tbody>`+
+      rows.map(t=>`<tr class="${isOver(t)?"over":""}"><td class="num">${esc(t["編號"])}</td><td>${esc(t["待辦事項"])}</td><td>${esc(t["活動代碼"])}</td>${full?`<td>${esc(t["負責"])}</td>`:""}<td class="num">${esc(t["期限"])||"—"}</td>${full?`<td>${priPill(t)}</td>`:""}<td>${statusPill(t["狀態"],isOver(t))}</td>${full?`<td class="meta">${esc(t["備註"])}</td>`:""}</tr>`).join("")+`</tbody></table>`;
     if(!rows.length) html=`<div class="empty">沒有符合「${esc(f)}」的待辦。</div>`;
   } else if(state.tab==="cal"){
     const f=state.filter;
