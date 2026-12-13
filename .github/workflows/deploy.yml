@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/30 * * * *"   # 每 30 分鐘重新讀取試算表
+    - cron: "17,47 * * * *"   # 每 30 分鐘重新讀取試算表
   workflow_dispatch:
 
 permissions:
@@ -14,10 +14,11 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +30,7 @@ jobs:
         with:
           path: _site
   deploy:
+    timeout-minutes: 12
     needs: build
     runs-on: ubuntu-latest
     environment:
