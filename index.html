@@ -284,6 +284,28 @@ header.editor-header{display:flex;gap:16px;align-items:center;padding:8px 0 20px
 }
 </style>
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>
+html.large-text{font-size:125%}
+html.large-text body{font-size:1rem}
+#text-size[aria-pressed="true"]{background:var(--cinnabar-soft);color:var(--cinnabar);border-color:currentColor}
+@media(max-width:760px){
+  .editor-brandtext{min-width:0}
+  .editor-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .editor-header-actions .editor-button,.editor-sources{width:100%;min-width:0}
+  .editor-header-actions .editor-button,.editor-button,.editor-nav a,#records-library .tabs button{
+    white-space:normal;overflow-wrap:anywhere;text-align:center;padding:8px 5px;font-size:1rem;line-height:1.4;min-height:46px
+  }
+  .editor-nav,#records-library .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.4rem),1fr));align-items:stretch;overflow:visible}
+  #records-library .tabs button{padding-inline:2px}
+  .editor-nav a{display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+  .editor-nav a.is-active,#records-library .tabs button[aria-selected="true"]{background:var(--cinnabar-soft);color:var(--cinnabar);border-color:currentColor}
+  .ly-cal-dates{flex-direction:column;align-items:flex-start}
+  .ly-cal-lunar{max-width:100%}
+  .ly-cal-toolbar button,.ly-cal-filters button,select,input:not([type=checkbox]):not([type=radio]),textarea{min-height:44px;font-size:1rem}
+  .ly-cal-toolbar button{min-width:44px}
+  .wrap :focus-visible{outline:3px solid var(--cinnabar);outline-offset:2px}
+}
+</style>
 </head>
 <body>
 
@@ -312,6 +334,7 @@ header.editor-header{display:flex;gap:16px;align-items:center;padding:8px 0 20px
           <a target="_blank" rel="noopener noreferrer" href="https://github.com/a0981755429-debug/longyan-platform">GitHub 工作規劃</a>
         </div>
       </details>
+      <button class="editor-button" id="text-size" type="button" aria-pressed="false">大字模式</button>
       <button class="editor-button" id="refresh" type="button" aria-label="重新整理頁面">↻ 更新</button>
     </div>
   </header>
@@ -460,6 +483,21 @@ header.editor-header{display:flex;gap:16px;align-items:center;padding:8px 0 20px
   </footer>
 </div>
 <script>
+(function () {
+  const button = document.getElementById('text-size');
+  const key = 'longyan.largeText';
+  function setLarge(enabled) {
+    document.documentElement.classList.toggle('large-text', enabled);
+    button.setAttribute('aria-pressed', String(enabled));
+    button.textContent = enabled ? '✓ 大字模式' : '大字模式';
+  }
+  try { setLarge(localStorage.getItem(key) === '1'); } catch (_) {}
+  button.addEventListener('click', function () {
+    const enabled = button.getAttribute('aria-pressed') !== 'true';
+    setLarge(enabled);
+    try { localStorage.setItem(key, enabled ? '1' : '0'); } catch (_) {}
+  });
+})();
 const FILES = {
   cal: "1xdsTOcM2hcG4pZe2hI62jc_r_2JTiYXRHPNsSosT92c",
   todo: "1rbiAfRnxZS_LUhRVu9f4mEjV9HtvCPa-TVNSzQh_PSc",
