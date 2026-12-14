@@ -269,6 +269,17 @@ h2 { margin: 0 0 .65rem; font-size: 1.35rem; line-height: 1.4; letter-spacing: .
   box-shadow: var(--shadow);
 }
 .notice { background: var(--accent-surface); border-color: var(--gold); }
+.confirm-mask { position: fixed; inset: 0; z-index: 50; background: rgb(40 24 16 / 55%); display: flex; align-items: flex-end; justify-content: center; }
+.confirm-box { background: var(--surface); width: 100%; max-width: 36rem; max-height: 92vh; overflow: auto; border-radius: 1rem 1rem 0 0; padding: 1.1rem 1.1rem 1.4rem; box-shadow: var(--shadow); }
+@media (min-width: 40rem) { .confirm-mask { align-items: center; } .confirm-box { border-radius: 1rem; } }
+.confirm-box h2 { margin-bottom: .3rem; }
+.confirm-person { border-top: 1px solid var(--border); padding: .7rem 0; }
+.confirm-person b { font-size: 1.12rem; }
+.confirm-person ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.confirm-person .sub { text-align: right; color: var(--muted); }
+.confirm-total { border-top: 2px solid var(--gold); padding-top: .7rem; font-size: 1.2rem; font-weight: 750; display: flex; justify-content: space-between; }
+.confirm-actions { display: flex; gap: .6rem; margin-top: 1rem; }
+.confirm-actions .btn { flex: 1 1 0; }
 .price-panel { padding-block: 0; margin: 1rem 0; }
 details > summary {
   display: flex;
@@ -1014,6 +1025,48 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     };
     if (body.payment === '銀行匯款' && $('bankLast5').value.trim()) body.bankLast5 = $('bankLast5').value.trim();
     if (LIFF.idToken) { body.idToken = LIFF.idToken; if (LIFF.oa) body.oa = LIFF.oa; }
+    // 送出前先給信眾再看一次名字、生辰、燈別和金額
+    showConfirm(body, function () { send(body); });
+  }
+
+  function lampName(code) { var l = CFG.lamps.filter(function (x) { return x.code === code; })[0]; return l ? l.name : code; }
+
+  function showConfirm(body, ok) {
+    var total = 0;
+    var rows = body.people.map(function (p, i) {
+      var sub = 0;
+      var items = p.lamps.map(function (c) { sub += priceOf(c); return '<li>' + esc(lampName(c)) + '　' + money(priceOf(c)) + '</li>'; }).join('');
+      total += sub;
+      var y = parseInt(p.birthYear, 10);
+      var zodiac = y > 0 ? '・肖' + ZODIAC.charAt(((y + 1911 - 4) % 12 + 12) % 12) : '';
+      var birth = (y > 0 ? '民國' + y + '年' : '民國前') + p.birthMonth + '月' + p.birthDay + '日' + (p.birthTime ? '　' + p.birthTime : '');
+      return '<div class="confirm-person"><b>' + (i + 1) + '. ' + esc(p.name) + '</b>（' + esc(p.gender) + zodiac + '）' +
+        '<div>農曆生辰：' + esc(birth) + '</div>' +
+        (p.address ? '<div>地址：' + esc(p.address) + '</div>' : '') +
+        '<ul>' + items + '</ul>' + (p.lamps.length > 1 ? '<div class="sub">小計 ' + money(sub) + '</div>' : '') + '</div>';
+    }).join('');
+    var mask = document.createElement('div');
+    mask.className = 'confirm-mask';
+    mask.innerHTML = '<div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="cfTitle">' +
+      '<h2 id="cfTitle">請再確認一次</h2><p class="lead">送出前請核對姓名、生辰和燈別，有錯請按「返回修改」。</p>' +
+      rows +
+      '<div class="confirm-total"><span>油香合計（' + body.people.length + ' 位）</span><span>' + money(total) + '</span></div>' +
+      '<p>聯絡人：' + esc(body.contact.name) + '　' + esc(body.contact.phone) + '<br>繳費方式：' + esc(body.payment) +
+      (body.bankLast5 ? '（末五碼 ' + esc(body.bankLast5) + '）' : '') + '</p>' +
+      '<div class="confirm-actions"><button type="button" class="btn ghost" id="cfBack">返回修改</button>' +
+      '<button type="button" class="btn" id="cfOk">確認送出</button></div></div>';
+    document.body.appendChild(mask);
+    var prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function close() { document.body.style.overflow = prevOverflow; mask.remove(); document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape') { close(); $('submitBtn').focus(); } }
+    document.addEventListener('keydown', onKey);
+    $('cfBack').onclick = function () { close(); $('submitBtn').focus(); };
+    $('cfOk').onclick = function () { close(); ok(); };
+    $('cfOk').focus();
+  }
+
+  function send(body) {
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…';
     // 用 text/plain 送出，Apps Script 才不會被瀏覽器的跨網域預檢擋下
     fetch(CFG.endpoint, { method: 'POST', body: JSON.stringify(body) })
