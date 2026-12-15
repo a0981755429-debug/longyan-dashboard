@@ -16,7 +16,7 @@ def fixture(key, marker):
     fields = build.SHEETS[key][2]
     values = {
         "編號": {"todo": "T001", "doc": "A01", "rec": "R001"}.get(key, ""),
-        "活動代碼": "行政-TEST", "狀態": "未開始", "日期狀態": "已決議",
+        "活動代碼": f"行政-TEST-{key.upper()}", "狀態": "未開始", "日期狀態": "已決議",
         "國曆日期": "2027-01-20", "活動日": "2027-01-20",
         "預估日期": "2027-01-20", "期限": "2027-01-20", "日期": "2027-01-20",
         "活動": f"CAL-{marker}" if key == "cal" else f"LUNAR-{marker}",
