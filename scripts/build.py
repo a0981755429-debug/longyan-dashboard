@@ -219,6 +219,13 @@ def main():
             if info.get(k):
                 print(f"::notice::{name} {k}={info[k]}：" + "；".join((info.get('badDates') if k == 'badDateCount' else info.get('badIds'))[:5]))
         sheets[key] = info
+    # 所有來源均未成功時，不再發布任何舊資料；保留獨立服務與靜態頁面。
+    if not any(s["status"] == "ok" for s in sheets.values()):
+        print("::warning::所有試算表來源均失敗，發布安全降級版本")
+        for key, info in sheets.items():
+            (OUT / "data" / f"{key}.csv").write_text(",".join(SHEETS[key][2]) + "\n", encoding="utf-8")
+            sheets[key] = {"name": info["name"], "id": info["id"], "status": "failed",
+                           "error": "所有資料來源暫時無法更新", "rows": 0}
     (OUT / "data" / "meta.json").write_text(json.dumps({"at": now, "sheets": sheets}, ensure_ascii=False, indent=1), encoding="utf-8")
     # iPhone／Google 行事曆訂閱檔（用剛寫好的已遮蔽 CSV 產生）
     try:
@@ -232,8 +239,6 @@ def main():
         print(f"已產生服務頁：{n} 頁")
     except Exception as e:
         print(f"::warning::服務頁產生失敗：{e}")
-    if all(s["status"] == "failed" for s in sheets.values()):
-        sys.exit("所有試算表都無法取得，這次不發布")
 
 
 if __name__ == "__main__":
