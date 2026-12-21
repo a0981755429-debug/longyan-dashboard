@@ -46,6 +46,13 @@ SHEETS = {
     "rec": ("1xx9X6PAWXQjRsf4TzR2c_ZaOYjVNalionF1AfkV8alY", "09P 公文決議公開版",
             ["編號", "類型", "日期", "主旨／決議內容", "狀態"], ["日期", "期限"]),
 }
+# 01、04、05 是正本，官網只留頁面用得到的欄位（白名單）。
+# 不帶：01 的摘要重點、主要決議、待辦事項、來源檔案、整理備註；04、05 的依據、備註、到期提醒。
+PUBLIC_COLS = {
+    "mtg": ["民國日期", "西元日期", "會議名稱", "會議類型", "正式紀錄"],
+    "doc": ["編號", "案件", "編別/項目", "內容大綱", "負責", "狀態", "完成度", "到期日"],
+    "ev": ["活動代碼", "大型活動", "活動日", "階段", "工作內容", "距活動日", "預估日期", "負責", "狀態"],
+}
 STATIC = ["index.html", "robots.txt", "workflow.json", "announcements.json", "github.json", "templates.json", "voice.json"]
 OUT = pathlib.Path("_site")
 
@@ -100,6 +107,22 @@ def drop_sensitive_cols(text):
     dropped = [h for i, h in enumerate(rows[0]) if i not in keep]
     if not dropped:
         return text, []
+    out = io.StringIO()
+    csv.writer(out, lineterminator="\n").writerows([[r[i] if i < len(r) else "" for i in keep] for r in rows])
+    return out.getvalue(), dropped
+
+
+def keep_public_cols(key, text):
+    """只留 PUBLIC_COLS 列出的欄位；沒列在白名單的表原樣回傳。回傳（文字, 被拿掉的欄名）。"""
+    allow = PUBLIC_COLS.get(key)
+    if not allow:
+        return text, []
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows:
+        return text, []
+    head = [(h or "").strip() for h in rows[0]]
+    keep = [i for i, h in enumerate(head) if h in allow]
+    dropped = [h for i, h in enumerate(head) if i not in keep and h]
     out = io.StringIO()
     csv.writer(out, lineterminator="\n").writerows([[r[i] if i < len(r) else "" for i in keep] for r in rows])
     return out.getvalue(), dropped
@@ -186,6 +209,8 @@ def main():
                 raise RuntimeError("拿到的是網頁不是 CSV，試算表可能已改成不公開或被刪除")
             text = body.decode("utf-8-sig")
             text, dropped = drop_sensitive_cols(text)
+            text, extra = keep_public_cols(key, text)
+            dropped += extra
             text, masked = mask(text)
             info.update(check(key, text))
             if info["missingCols"]:
@@ -208,6 +233,7 @@ def main():
                 old = fetch(SITE_URL + f"data/{key}.csv", tries=2).decode("utf-8-sig")
                 # 上一版發布前已遮蔽過；這裡用最新規則再處理一次，規則變嚴時舊資料也跟著變嚴
                 old, _ = drop_sensitive_cols(old)
+                old, _ = keep_public_cols(key, old)
                 old, _ = mask(old)
                 (OUT / "data" / f"{key}.csv").write_text(old, encoding="utf-8")
                 info.update(status="fallback", sourceAt=prev.get(key, {}).get("sourceAt"))

@@ -127,5 +127,25 @@ class DegradationTest(unittest.TestCase):
         self.assertNotIn("LUNAR-OLD", ics)
 
 
+class PublicColumnsTest(unittest.TestCase):
+    """01、04、05 正本只公開白名單欄位。"""
+
+    def test_whitelist_drops_internal_columns(self):
+        src = "會議名稱,主要決議,摘要重點,來源檔案,正式紀錄\nA,內部決議,內部摘要,F:\\x.docx,有\n"
+        out, dropped = build.keep_public_cols("mtg", src)
+        self.assertEqual(out.splitlines()[0], "會議名稱,正式紀錄")
+        self.assertNotIn("內部決議", out)
+        self.assertEqual(set(dropped), {"主要決議", "摘要重點", "來源檔案"})
+
+    def test_required_columns_are_whitelisted(self):
+        for key, allow in build.PUBLIC_COLS.items():
+            need = build.SHEETS[key][2] + build.SHEETS[key][3]
+            self.assertEqual([c for c in need if c not in allow], [], key)
+
+    def test_other_tables_untouched(self):
+        src = "編號,待辦事項\nT001,x\n"
+        self.assertEqual(build.keep_public_cols("todo", src), (src, []))
+
+
 if __name__ == "__main__":
     unittest.main()

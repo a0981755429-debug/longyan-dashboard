@@ -321,19 +321,7 @@ html.large-text body{font-size:1rem}
       <a class="editor-button primary" href="#editorial-desk">✎ 撰寫公告</a>
       <a class="editor-button" href="#ly-calendar-section">▦ 行事月曆</a>
       <a class="editor-button" href="webcal://a0981755429-debug.github.io/longyan-dashboard/calendar.ics" title="在 iPhone 上點這裡，可把工作行事曆訂閱到內建「行事曆」，之後會自動更新">📅 訂閱到手機</a>
-      <details class="editor-sources"><summary class="editor-button">資料管理 ▾</summary>
-        <div class="editor-source-pop">
-          <a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1HQ02MEG6PlqPCZr_zp5nSfnB2LEr6rCIDhChI2TLffs/edit">編輯年度行事曆</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1ZWkJc1ilot2s8GneKnsD4npq2LgBQpR5Mf4smaPBDuw/edit">編輯待辦追蹤</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1ZS5IsVC1dL9HUyPrXR5ypuuavoEdF8-WamwKGEu0PRg/edit">編輯會議總表</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1osJl3bXDSt2G8u6_dsulcPm-Qb8yAYUTZsUJgzHuvgI/edit">編輯公文與決議</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1iRKSySM7T0LRll96DtT8fgPF_MsVyUksySv5w9Ds_jE/edit">編輯申辦進度</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1dsCVh2H2n4ioPwgqdaetMzvSLoGOWZOtFoWMFtQmGWc/edit">編輯大型活動</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/1YjIoDl58A4qPNschFwA-ICS2zYLQZaZu_12h-E25_48/edit">編輯農曆祭典</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/1ppmue1ljsZZjwInsVFaL5qZyk2BR-J5o">龍延宮雲端資料夾</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://github.com/a0981755429-debug/longyan-platform">GitHub 工作規劃</a>
-        </div>
-      </details>
+      <!-- 資料管理連結已移除：官網是公開網頁，正本試算表與雲端資料夾請從內部平台或自己的雲端硬碟開啟 -->
       <button class="editor-button" id="text-size" type="button" aria-pressed="false">大字模式</button>
       <button class="editor-button" id="refresh" type="button" aria-label="重新整理頁面">↻ 更新</button>
     </div>
@@ -685,7 +673,7 @@ function renderCases(){
       <div class="kv">${work.length?`<span>文書完成度 <b>${avg}%</b></span>`:""}<span>未完成 <b>${open.length}</b></span><span>待確認 <b>${ask.length}</b></span>${over.length?`<span style="color:var(--bad)">逾期 <b>${over.length}</b></span>`:""}${soon.length?`<span style="color:var(--warn)">30天內到期 <b>${soon.length}</b></span>`:""}</div>
       <div class="meta">${next? `最近到期：${esc(next.r["編別/項目"])}，${roc(next.d)}（${days(next.d)} 天後）` : "沒有已排定的到期日"}</div></div>`;
   }).join("");
-  if(legal.length) html+=`<div class="case"><b>法定期限</b>${legal.map(r=>{const d=toDate(r["到期日"]);return `<div><div class="ttl">${esc(r["內容大綱"])}</div><div class="meta">民國 ${roc(d)}・剩 ${days(d)} 天・${esc(r["依據"])}</div></div>`;}).join("")}</div>`;
+  if(legal.length) html+=`<div class="case"><b>法定期限</b>${legal.map(r=>{const d=toDate(r["到期日"]);return `<div><div class="ttl">${esc(r["內容大綱"])}</div><div class="meta">民國 ${roc(d)}・剩 ${days(d)} 天${r["依據"]?"・"+esc(r["依據"]):""}</div></div>`;}).join("")}</div>`;
   el.innerHTML=html||`<div class="empty">進度表目前沒有資料。</div>`;
 }
 
@@ -784,8 +772,9 @@ function renderPanel(){
     const f=state.filter;
     const rows=data.filter(r=>{const d=evDate(r); return f==="全部" || (f==="已過預估日"&&evOver(r)) || (f==="未來90天"&&isOpen(r)&&d&&days(d)>=0&&days(d)<=90);})
       .slice().sort((a,b)=>(evDate(a)||9e15)-(evDate(b)||9e15));
-    html=`<table><thead><tr><th>預估日期</th><th>大型活動</th><th>工作內容</th><th>距活動日</th><th>負責</th><th>狀態</th><th>備註</th></tr></thead><tbody>`+
-      rows.map(r=>{const d=evDate(r), off=+r["距活動日"]; return `<tr class="${evOver(r)?"over":""}"><td class="num">${esc(r["預估日期"])}${d&&isOpen(r)&&days(d)>=0?`<div class="meta">${days(d)} 天後</div>`:""}</td><td>${esc(r["大型活動"])}<div class="meta">活動日 ${esc(r["活動日"])}</div></td><td>${esc(r["工作內容"])}</td><td class="num">${isNaN(off)?"—":off===0?"當天":off<0?`前 ${-off} 天`:`後 ${off} 天`}</td><td style="white-space:nowrap">${esc(r["負責"])}</td><td>${statusPill(evSoon(r)&&!evOver(r)?"即將到期":r["狀態"], evOver(r))}</td><td class="meta">${esc(r["備註"])}${r["依據"]?`<br>${esc(r["依據"])}`:""}</td></tr>`;}).join("")+`</tbody></table>`;
+    const note=rows.some(r=>"備註" in r||"依據" in r);
+    html=`<table><thead><tr><th>預估日期</th><th>大型活動</th><th>工作內容</th><th>距活動日</th><th>負責</th><th>狀態</th>${note?"<th>備註</th>":""}</tr></thead><tbody>`+
+      rows.map(r=>{const d=evDate(r), off=+r["距活動日"]; return `<tr class="${evOver(r)?"over":""}"><td class="num">${esc(r["預估日期"])}${d&&isOpen(r)&&days(d)>=0?`<div class="meta">${days(d)} 天後</div>`:""}</td><td>${esc(r["大型活動"])}<div class="meta">活動日 ${esc(r["活動日"])}</div></td><td>${esc(r["工作內容"])}</td><td class="num">${isNaN(off)?"—":off===0?"當天":off<0?`前 ${-off} 天`:`後 ${off} 天`}</td><td style="white-space:nowrap">${esc(r["負責"])}</td><td>${statusPill(evSoon(r)&&!evOver(r)?"即將到期":r["狀態"], evOver(r))}</td>${note?`<td class="meta">${esc(r["備註"])}${r["依據"]?`<br>${esc(r["依據"])}`:""}</td>`:""}</tr>`;}).join("")+`</tbody></table>`;
     if(!rows.length) html=`<div class="empty">沒有符合「${esc(f)}」的階段。</div>`;
   } else if(state.tab==="ann"){
     const f=state.filter;
@@ -802,9 +791,10 @@ function renderPanel(){
   } else if(state.tab==="doc"){
     const f=state.filter;
     const rows=data.filter(r=> f==="全部" || (f==="未完成"&&isOpen(r)) || (f==="即將到期"&&(dOver(r)||dSoon(r))) || r["案件"]===f || r["狀態"]===f);
-    html=`<table><thead><tr><th>編號</th><th>編別／項目</th><th>內容大綱</th><th>完成度</th><th>狀態</th><th>到期日</th><th>負責</th><th>依據・備註</th></tr></thead><tbody>`+
+    const basis=data.some(r=>"依據" in r||"備註" in r);
+    html=`<table><thead><tr><th>編號</th><th>編別／項目</th><th>內容大綱</th><th>完成度</th><th>狀態</th><th>到期日</th><th>負責</th>${basis?"<th>依據・備註</th>":""}</tr></thead><tbody>`+
       rows.map(r=>{const p=pct(r), d=toDate(r["到期日"]); const due=d? `${esc(r["到期日"])}${isOpen(r)&&days(d)>=0?`<div class="meta">${days(d)} 天後</div>`:""}`:"—";
-        return `<tr class="${dOver(r)?"over":""}"><td class="num">${esc(r["編號"])}</td><td>${esc(r["編別/項目"])}<div class="meta">${esc(r["案件"])}</div></td><td>${esc(r["內容大綱"])}</td><td class="num">${p===null?"—":`<span class="mini"><i style="width:${p}%"></i></span>${p}%`}</td><td>${statusPill(dSoon(r)&&!dOver(r)?"即將到期":r["狀態"], dOver(r))}</td><td class="num">${due}</td><td style="white-space:nowrap">${esc(r["負責"])}</td><td class="meta">${esc(r["依據"])}${r["備註"]?`<br>${esc(r["備註"])}`:""}</td></tr>`;}).join("")+`</tbody></table>`;
+        return `<tr class="${dOver(r)?"over":""}"><td class="num">${esc(r["編號"])}</td><td>${esc(r["編別/項目"])}<div class="meta">${esc(r["案件"])}</div></td><td>${esc(r["內容大綱"])}</td><td class="num">${p===null?"—":`<span class="mini"><i style="width:${p}%"></i></span>${p}%`}</td><td>${statusPill(dSoon(r)&&!dOver(r)?"即將到期":r["狀態"], dOver(r))}</td><td class="num">${due}</td><td style="white-space:nowrap">${esc(r["負責"])}</td>${basis?`<td class="meta">${esc(r["依據"])}${r["備註"]?`<br>${esc(r["備註"])}`:""}</td>`:""}</tr>`;}).join("")+`</tbody></table>`;
     if(!rows.length) html=`<div class="empty">沒有符合「${esc(f)}」的項目。</div>`;
   } else if(state.tab==="flow"){
     const f=state.filter;
@@ -831,8 +821,9 @@ function renderPanel(){
   } else {
     const f=state.filter;
     const rows=data.filter(m=> f==="全部" || m["正式紀錄"]!=="有").slice().reverse();
-    html=`<table><thead><tr><th>日期</th><th>會議</th><th>類型</th><th>正式紀錄</th><th>主要決議</th></tr></thead><tbody>`+
-      rows.map(m=>`<tr><td class="num">${(()=>{const d=toDate(m["西元日期"])||toDate(m["民國日期"]);return d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`:esc(m["西元日期"]||m["民國日期"]);})()}</td><td>${esc(m["會議名稱"])}</td><td>${esc(m["會議類型"])}</td><td>${m["正式紀錄"]==="有"?`<span class="pill p-ok">有</span>`:`<span class="pill p-warn">${esc(m["正式紀錄"]||"無")}</span>`}</td><td class="meta">${esc(m["主要決議"])}</td></tr>`).join("")+`</tbody></table>`;
+    const dec=data.some(m=>"主要決議" in m);
+    html=`<table><thead><tr><th>日期</th><th>會議</th><th>類型</th><th>正式紀錄</th>${dec?"<th>主要決議</th>":""}</tr></thead><tbody>`+
+      rows.map(m=>`<tr><td class="num">${(()=>{const d=toDate(m["西元日期"])||toDate(m["民國日期"]);return d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`:esc(m["西元日期"]||m["民國日期"]);})()}</td><td>${esc(m["會議名稱"])}</td><td>${esc(m["會議類型"])}</td><td>${m["正式紀錄"]==="有"?`<span class="pill p-ok">有</span>`:`<span class="pill p-warn">${esc(m["正式紀錄"]||"無")}</span>`}</td>${dec?`<td class="meta">${esc(m["主要決議"])}</td>`:""}</tr>`).join("")+`</tbody></table>`;
     if(!rows.length) html=`<div class="empty">沒有符合的會議。</div>`;
   }
   box.innerHTML=html;
