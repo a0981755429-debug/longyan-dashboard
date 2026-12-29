@@ -16,3 +16,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --test scripts/test_lamp_submission.cjs
