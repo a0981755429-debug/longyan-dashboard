@@ -767,6 +767,20 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
 (function () {
   'use strict';
   var CFG = null, seq = 0;
+  var pendingBody = null, pendingId = '', pendingControls = [], pendingStorage = 'longyan-lamp-pending-v2';
+  try { pendingId = sessionStorage.getItem(pendingStorage) || ''; } catch (_) {}
+  if (!/^[0-9a-f-]{36}$/i.test(pendingId)) pendingId = '';
+  function newRequestId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') throw new Error('瀏覽器無法產生安全報名識別碼，請改用新版瀏覽器或來電登記。');
+    var a = window.crypto.getRandomValues(new Uint8Array(16)); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128;
+    var hex = Array.from(a,function(v){return ('0'+v.toString(16)).slice(-2);}).join('');
+    return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+  }
+  function rememberRequest(id) { pendingId=id; try { if(id)sessionStorage.setItem(pendingStorage,id);else sessionStorage.removeItem(pendingStorage); }catch(_){} }
+  function lockPendingForm() { if(pendingControls.length)return; $('f').querySelectorAll('input,select,textarea,button').forEach(function(el){if(el.id!=='submitBtn'){pendingControls.push([el,el.disabled]);el.disabled=true;}}); }
+  function releasePendingForm() { pendingControls.forEach(function(x){x[0].disabled=x[1];});pendingControls=[]; }
+  function finishPending() { pendingBody=null;rememberRequest('');releasePendingForm(); }
   var SHICHEN = ['吉時', '子時（23–01）', '丑時（01–03）', '寅時（03–05）', '卯時（05–07）', '辰時（07–09）', '巳時（09–11）',
     '午時（11–13）', '未時（13–15）', '申時（15–17）', '酉時（17–19）', '戌時（19–21）', '亥時（21–23）'];
   var ZODIAC = '鼠牛虎兔龍蛇馬羊猴雞狗豬';
@@ -834,10 +848,11 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       $('cName').value = firstName ? firstName.value.trim() : '';
     }
     $('cSame').addEventListener('change', function () { $('cName').readOnly = this.checked; syncContact(); if (this.checked) $('cPhone').focus(); });
-    $('f').addEventListener('input', function () { syncContact(); recalc(); if (!$('err').hidden) alertErr(''); });
+    $('f').addEventListener('input', function () { syncContact(); recalc(); if (!$('err').hidden && !pendingId) alertErr(''); });
     $('f').addEventListener('change', recalc);
     $('f').addEventListener('submit', submit);
     recalc();
+    if(pendingId) { alertErr('本分頁仍有未確認報名，請依原資料重新核對；勿另建新單。送出識別碼：'+pendingId); $('submitBtn').textContent='核對前次報名'; }
   }
 
   function addPerson() {
@@ -1006,6 +1021,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
 
   function submit(ev) {
     ev.preventDefault();
+    if (pendingBody) { send(pendingBody); return; }
     if (!state().ok) return;
     var people = collect(), validation = validate(people);
     if (validation.messages.length) {
@@ -1019,12 +1035,15 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     alertErr('');
     var payEl = document.querySelector('input[name=pay]:checked');
     var body = {
-      year: CFG.year, website: $('website').value,
+      protocol: 2, year: CFG.year, website: $('website').value,
       contact: { name: $('cName').value.trim(), phone: $('cPhone').value.trim(), line: $('cLine').value.trim(), email: $('cEmail').value.trim() },
       note: $('note').value.trim(), payment: payEl ? payEl.value : '到宮繳費', people: people, agree: true
     };
     if (body.payment === '銀行匯款' && $('bankLast5').value.trim()) body.bankLast5 = $('bankLast5').value.trim();
     if (LIFF.idToken) { body.idToken = LIFF.idToken; if (LIFF.oa) body.oa = LIFF.oa; }
+    var chosen = new Map(), expectedTotal = 0;
+    people.forEach(function (p) { p.lamps.forEach(function(c){ chosen.set(c,{code:c,name:lampName(c),price:Number(priceOf(c))}); expectedTotal += Number(priceOf(c)); }); });
+    body.quote=Array.from(chosen.values());body.expectedTotal=expectedTotal;
     // 送出前先給信眾再看一次名字、生辰、燈別和金額
     showConfirm(body, function () { send(body); });
   }
@@ -1067,18 +1086,33 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
   }
 
   function send(body) {
-    var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…';
-    // 用 text/plain 送出，Apps Script 才不會被瀏覽器的跨網域預檢擋下
-    fetch(CFG.endpoint, { method: 'POST', body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (!res.ok) throw new Error(res.error || '送出失敗');
-        showDone(res, body);
-      })
-      .catch(function (e) {
-        alertErr('送出失敗：' + e.message + '\n請稍後再試，或來電 (02) 8942-3925 登記。');
-        btn.disabled = false; btn.textContent = '送出報名';
-      });
+    var btn=$('submitBtn');
+    if(btn.disabled&&pendingBody)return;
+    if(!pendingBody) {
+      try { body.requestId=pendingId||newRequestId(); }catch(e){alertErr(e.message);return;}
+      rememberRequest(body.requestId);pendingBody=body;
+    }
+    body=pendingBody;lockPendingForm();btn.disabled=true;btn.textContent='核對送出中…';
+    function uncertain(message,id){
+      alertErr((message||'網路或回應中斷，報名結果未確認。')+'\n請勿另建新單，按「核對前次報名」使用同一份資料查詢。'+
+        (id?'\n報名核對編號：'+id:'')+'\n送出識別碼：'+body.requestId+'\n如需協助請來電 (02) 8942-3925。');
+      btn.disabled=false;btn.textContent='核對前次報名';
+    }
+    // 先確認後端已支援 v2，避免新版頁面向舊程式提出無防重保障的請求。
+    fetch(CFG.endpoint,{method:'GET',cache:'no-store'})
+      .then(function(r){return r.json();})
+      .then(function(status){
+        if(!status||status.submissionProtocol!==2)throw new Error('報名系統正在更新，尚未送出本次請求。請稍後核對前次報名。');
+        return fetch(CFG.endpoint,{method:'POST',body:JSON.stringify(body)});
+      }).then(function(r){return r.json();})
+      .then(function(res){
+        if(res.ok){finishPending();showDone(res,body);return;}
+        if(res.code==='rejected'){
+          finishPending();alertErr(res.error||'本次報名未受理，請依提示修改或重新整理。');
+          btn.disabled=!state().ok;btn.textContent='送出報名';return;
+        }
+        uncertain(res.error||'報名結果未確認',res.id);
+      }).catch(function(e){uncertain(e.message||'報名結果未確認');});
   }
 
   // ===== LINE 內開啟（LIFF）=====
@@ -1320,6 +1354,7 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     var p = body.payment !== '銀行匯款' ? CFG.payment.cash :
       body.bankLast5 ? '銀行匯款（末五碼 ' + body.bankLast5 + '）。本宮對帳後會再通知您。' + (CFG.payment.bank ? '\n' + CFG.payment.bank : '') :
       '銀行匯款。請匯款到下列帳號，匯款後按下方「補填匯款末五碼」。' + (CFG.payment.bank ? '\n' + CFG.payment.bank : '');
+    if(res.duplicate) p = '已找到原報名紀錄。請核對原登記與繳費狀態，不要重複繳款。如需確認請洽本宮。';
     $('dPay').textContent = '繳費方式：' + p; $('dPay').style.whiteSpace = 'pre-line';
     if (res.line) $('dPay').textContent += '\n\nLINE 私訊：' + res.line;
     if (body.payment === '銀行匯款' && !body.bankLast5) {
