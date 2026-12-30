@@ -330,7 +330,7 @@ input, select, textarea {
   font: inherit;
 }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
-input[type="date"], input[type="time"] { appearance: none; }
+input[type="date"] { appearance: none; }
 select {
   appearance: none;
   padding-right: 1.65rem;
@@ -886,25 +886,24 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       '<div><label class="req">性別</label><select data-k="gender"><option value="">請選擇</option><option>男</option><option>女</option></select></div></div>' +
       '<label class="req">農曆生辰</label>' +
       '<details class="solar noprint"><summary>國曆生日換算農曆</summary>' +
-      '<div class="row"><div><label>國曆生日</label><input type="date" data-sd min="1900-01-01"></div>' +
-      '<div><label>出生時間（選填）</label><input type="time" data-st></div></div>' +
+      '<div><label>國曆生日</label><input type="date" data-sd min="1900-01-01"></div>' +
       '<div class="solarmsg" data-sm></div></details>' +
       '<div class="row">' +
       '<select data-k="by" aria-label="出生年（民國）">' + yearOpts + '</select>' +
       '<select data-k="bm" aria-label="農曆月">' + mOpts + '</select>' +
       '<select data-k="bd" aria-label="農曆日">' + dOpts + '</select>' +
-      '<select data-k="bt" aria-label="時辰">' + SHICHEN.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
+      '<select data-k="bt" aria-label="時辰">' + SHICHEN.map(function (s) { return '<option value="' + s + '">' + s.slice(0, 2) + '</option>'; }).join('') + '</select></div>' +
       '<div class="zodiac" data-z></div><div class="tai-hint" role="status"></div>' +
       '<label>地址（選填）</label><div class="lead" style="font-size:15px;margin:-2px 0 4px">第一次報名或地址有變更者，請務必填寫。</div>' +
       (first ? '' : '<label class="check" style="margin:0 0 4px"><input type="checkbox" data-same checked><span>地址同第一位點燈人</span></label>') +
       '<input data-k="addr" maxlength="100" autocomplete="street-address" placeholder="新北市中和區…"' + (first ? '' : ' hidden') + '>' +
       '<label class="req">選擇燈別（可選多項）</label><div class="lamps">' +
       CFG.lamps.map(function (l) { return '<label class="lamp"><input type="checkbox" value="' + esc(l.code) + '"><span>' + esc(l.name) + '</span><em>' + money(l.price) + '</em></label>'; }).join('') +
-      '</div>';
+      '</div><div class="tai-hint" data-festival role="status"></div>';
     $('people').appendChild(el);
     var fields = [
       ['[data-k=name]', '姓名'], ['[data-k=gender]', '性別'], ['[data-k=addr]', '地址（選填）'],
-      ['[data-sd]', '國曆生日'], ['[data-st]', '出生時間（選填）']
+      ['[data-sd]', '國曆生日']
     ];
     fields.forEach(function (config, index) {
       var input = el.querySelector(config[0]);
@@ -918,10 +917,10 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       el.remove(); renumber(); recalc(); $('addPerson').focus();
     };
     var same = el.querySelector('[data-same]'); if (same) same.onchange = function () { el.querySelector('[data-k=addr]').hidden = same.checked; };
-    var sd = el.querySelector('[data-sd]'), stt = el.querySelector('[data-st]');
+    var sd = el.querySelector('[data-sd]');
     sd.max = new Date().toISOString().slice(0, 10);
-    var conv = function () { solarToLunar(el, sd.value, stt.value); };
-    sd.addEventListener('change', conv); stt.addEventListener('change', conv);
+    var conv = function () { solarToLunar(el, sd.value); };
+    sd.addEventListener('change', conv);
     // 手動改農曆欄位時，就不再記國曆換算來源
     ['by', 'bm', 'bd'].forEach(function (k) { el.querySelector('[data-k=' + k + ']').addEventListener('change', function () { delete el.dataset.solar; el.querySelector('[data-sm]').textContent = ''; }); });
     renumber();
@@ -941,29 +940,24 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
     return lunarLib;
   }
   var LMONTH = ['', '正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '臘'];
-  function solarToLunar(el, date, time) {
+  function solarToLunar(el, date) {
     var msg = el.querySelector('[data-sm]');
     if (!date) { msg.textContent = ''; return; }
     var m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return;
-    var hh = time ? parseInt(time.slice(0, 2), 10) : 12, mm = time ? parseInt(time.slice(3, 5), 10) : 0;
     msg.textContent = '換算中…';
     loadLunar().then(function (Solar) {
-      var l = Solar.fromYmdHms(+m[1], +m[2], +m[3], hh, mm, 0).getLunar();
+      var l = Solar.fromYmdHms(+m[1], +m[2], +m[3], 12, 0, 0).getLunar();
       var roc = l.getYear() - 1911, mon = l.getMonth(), leap = mon < 0, am = Math.abs(mon), day = l.getDay();
-      var by = el.querySelector('[data-k=by]'), bm = el.querySelector('[data-k=bm]'), bd = el.querySelector('[data-k=bd]'), bt = el.querySelector('[data-k=bt]');
+      var by = el.querySelector('[data-k=by]'), bm = el.querySelector('[data-k=bm]'), bd = el.querySelector('[data-k=bd]');
       by.value = roc > 0 ? String(roc) : '-1';
       if (leap) {
         var v = '閏' + am;
         bm.value = v;
       } else bm.value = String(am);
       bd.value = String(day);
-      if (time) {
-        var zhi = '子丑寅卯辰巳午未申酉戌亥', idx = zhi.indexOf(l.getTimeZhi());
-        bt.value = SHICHEN[idx + 1];
-      }
-      el.dataset.solar = date + (time ? ' ' + time : '');
+      el.dataset.solar = date;
       msg.innerHTML = '國曆 ' + esc(date.replace(/-/g, '/')) + ' ＝ <b>農曆 ' + (roc > 0 ? '民國' + roc + '年' : '民國前') + (leap ? '閏' : '') + LMONTH[am] + '月' + day + '日' +
-        (time ? '・' + esc(bt.value.slice(0, 2)) : '') + '</b>，已幫您填好下面的農曆欄位。';
+        '</b>。請在下方選擇出生時辰，不清楚可選吉時。';
       recalc();
     }).catch(function (e) { msg.textContent = e.message; });
   }
@@ -1006,6 +1000,10 @@ html:has(#formView:not([hidden])) { scroll-padding-bottom: calc(var(--total-heig
       var message = kind && lamp ? '屬' + animal + '，丁未年' + kind + '太歲。' +
         (lamp.checked ? '已勾選安太歲。' : '建議勾選下方「安太歲」。') : '';
       if (hint.textContent !== message) hint.textContent = message;
+      var festival = el.querySelector('[data-festival]');
+      var reminder = el.querySelector('.lamps input[value="p5"]:checked') ?
+        '已勾選新春大祭改，請記得依本宮公告日期回宮參加。' : '';
+      if (festival.textContent !== reminder) festival.textContent = reminder;
     });
     $('sumText').textContent = cnt ? people.length + ' 位、共 ' + cnt + ' 項' : '尚未選擇燈別';
     $('sumAmt').textContent = money(total);
