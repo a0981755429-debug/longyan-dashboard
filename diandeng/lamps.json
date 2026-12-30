@@ -3,15 +3,14 @@
   "year": 116,
   "year_label": "丁未年（民國116年）",
   "open": true,
-  "deadline": "2027-02-09",
-  "deadline_label": "即日起至國曆 2027 年 2 月 9 日（農曆正月初四）止",
+  "deadline": "",
+  "deadline_label": "即日起開放報名，不設截止日",
   "endpoint": "https://script.google.com/macros/s/AKfycbwa1c8fqANusF2_tAKJ67YI2Eabwkz_Jt1xmcLmLgH6blPinbAh3MnrNLRP2sgbQTJ7bw/exec",
   "liff_id": "2013037922-vfSv6yLG",
   "liff_ids": { "temple": "2013040366-Lz5LELxv" },
   "key_dates": [
-    { "label": "報名截止", "value": "2027/2/9（二）農曆正月初四" },
     { "label": "開燈", "value": "2027/2/10（三）農曆正月初五" },
-    { "label": "新春大祭改", "value": "預定 2027/2/20（六）、2/21（日）農曆正月十五、十六，以本宮公告為準" }
+    { "label": "新春大祭改", "value": "預定 2027/2/20（六）、2/21（日）農曆正月十五、十六，以本宮公告為準。已報名的善信，請記得回宮參加。" }
   ],
   "max_people": 12,
   "lamps": [
